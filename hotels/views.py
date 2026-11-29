@@ -2,8 +2,11 @@ from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework.response import Response
 from .models import Hotel, Amenity, Booking, HotelRating
-from hotels.serializers import HotelSerializer, AmenitySerializer
+from hotels.serializers import (HotelSerializer, AmenitySerializer, BookingSerializer,
+            HotelRatingSerializer)
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
+from django.db.models.signals import post_save, pre_save 
+from django.dispatch import receiver
 
 # Create your views here.
 class AdminHotelAPI(APIView):
@@ -135,3 +138,63 @@ class hotelAPI(APIView):
         serializer = HotelSerializer(query_set, many=True)
         return Response({"message": "Hotels fetched","count": query_set.count(), 
                          "data": serializer.data}, status=200)
+    
+class bookingAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        query_set = Booking.objects.all()
+        serializer = BookingSerializer(query_set, many=True)
+        return Response({"Data": serializer.data}, status=200)
+
+    def post(self, request):
+        user = request.user
+        data = request.data
+        print(user, data)
+        data['user'] = user.id
+        data['username'] = user.first_name
+        print(data)
+
+        bookingSerializer = BookingSerializer(data=data) 
+        if bookingSerializer.is_valid():
+            bookingSerializer.save()
+
+            return Response({"message": "Booking created successfully."}, status=201)
+    
+        return Response({"message": "Booking failed", "errors": bookingSerializer.errors}, status=400)
+    
+
+class HotelRatingAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        query_set = HotelRating.objects.all()
+        serializer = HotelRatingSerializer(query_set, many=True)
+        return Response({"message": "Hotel Rating Records", "data": serializer.data}, status=200)
+    
+    def post(self, request):
+        data = request.data
+        data['name'] = request.user.first_name
+        serializer = HotelRatingSerializer(data = data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"message": "Hotel Rating created successfully", "data": serializer.data}, status=201)
+        return Response({"message":"Hotel Rating Creation Failed", "errors": serializer.errors}, status=400)
+
+@receiver(pre_save, sender=HotelRating)
+def pre_save_hotel_booking(sender, instance, **kwargs):
+    print("This is a pre-save signal for HotelRating. ")
+
+@receiver(post_save, sender=HotelRating)
+def post_save_hotel_booking(sender, instance, created, **kwargs):
+    if created:
+        characters = instance.review.split(" ")
+        for character in characters:
+            if character.lower() in ['bad', 'poor', 'terrible', 'awful', 'horrible']:
+                instance.is_abusive = True
+                instance.save()
+            else:
+                instance.is_published = True
+                instance.save()
+        
+        print("Cleaned Hotel Rating Updated")

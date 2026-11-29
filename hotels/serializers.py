@@ -1,4 +1,5 @@
 from .models import Hotel, Amenity, Booking, HotelRating
+from django.contrib.auth.models import User
 from rest_framework import serializers
 
 class AmenitySerializer(serializers.ModelSerializer):
@@ -46,3 +47,44 @@ class HotelSerializer(serializers.ModelSerializer):
             hotel.amenities.add(amenity_data)
         
         return hotel
+    
+class BookingSerializer(serializers.ModelSerializer):
+
+    class Meta:
+        model = Booking
+        fields = ['id', 'user', 'hotel', 'check_in_date', 'check_out_date', 'number_of_guests']
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['hotel'] = HotelSerializer(instance.hotel).data
+        data.pop('user')
+        return data
+
+    def validate(self, data):
+        if data['check_in_date'] >= data['check_out_date']:
+            raise serializers.ValidationError("Check-out date must be greater than check-in date")
+        
+        if Booking.objects.filter(hotel=data['hotel'],
+            check_in_date__lte=data['check_out_date'], check_out_date__gte=data['check_in_date']).exists():
+            raise serializers.ValidationError("The hotel is already booked for the selected date")
+        # How is this working? 
+
+        return data
+    
+class HotelRatingSerializer(serializers.ModelSerializer):
+    
+    class Meta:
+        model = HotelRating
+        fields = ['rating', 'review', 'user', 'hotel']
+
+    def to_representation(self, instance):
+        data = super().to_representation(instance)
+        data['hotel'] = HotelSerializer(instance.hotel).data['name']
+        print("**********")
+        print("Instance: ", instance, "Hotel: ", instance.hotel)
+        data['user'] = User.objects.filter(id=instance.user.id).get('first_name').first()
+        
+        print("User: ", data['user'])
+        return data
+    
+
