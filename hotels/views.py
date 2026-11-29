@@ -192,9 +192,13 @@ def post_save_hotel_booking(sender, instance, created, **kwargs):
         for character in characters:
             if character.lower() in ['bad', 'poor', 'terrible', 'awful', 'horrible']:
                 instance.is_abusive = True
-                instance.save()
-            else:
-                instance.is_published = True
-                instance.save()
+                break
+        
+        if instance.is_abusive:
+            instance.is_published = False
+        else:
+            instance.is_published = True
+        
+        instance.save()
         
         print("Cleaned Hotel Rating Updated")

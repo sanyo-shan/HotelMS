@@ -82,8 +82,11 @@ class HotelRatingSerializer(serializers.ModelSerializer):
         data['hotel'] = HotelSerializer(instance.hotel).data['name']
         print("**********")
         print("Instance: ", instance, "Hotel: ", instance.hotel)
-        data['user'] = User.objects.filter(id=instance.user.id).get('first_name').first()
-        
+        print(instance.user)
+        print(instance.user.id)
+        print(User.objects.filter(id=instance.user.id).values())
+        data['user'] = User.objects.filter(id=instance.user.id).first().username
+
         print("User: ", data['user'])
         return data
     
