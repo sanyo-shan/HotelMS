@@ -72,3 +72,20 @@ class HotelRoom(BaseModel):
     
     def __str__(self):
         return f"{self.hotel.name} - {self.room_type}"
+    
+class RoomBooking(models.Model):
+    class BookingStatus(models.TextChoices):
+        CONFIRMED = 'confirmed', 'Confirmed'
+        CANCELLED = 'cancelled', 'Cancelled'
+
+    user = models.ForeignKey(User, on_delete=models.PROTECT, related_name="room_bookings")
+    hotelRoom = models.ForeignKey(HotelRoom, on_delete=models.PROTECT, related_name="bookings")
+    room_count = models.PositiveIntegerField()
+    check_in_date = models.DateField()
+    check_out_date = models.DateField()
+    number_of_guests = models.IntegerField(default=1)
+    price = models.DecimalField(max_digits=10, decimal_places=2)
+    status = models.CharField(max_length=20, choices=BookingStatus.choices, default=BookingStatus.CONFIRMED)
+
+    def __str__(self):
+        return f"{self.user} - {self.hotelRoom}"

@@ -1,12 +1,17 @@
 from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from .models import Hotel, Amenity, Booking, HotelRating, HotelRoom
+from .models import Hotel, Amenity, Booking, HotelRating, HotelRoom, RoomBooking
 from hotels.serializers import (HotelSerializer, AmenitySerializer, BookingSerializer,
-            HotelRatingSerializer, HotelRoomSerializer)
+            HotelRatingSerializer, HotelRoomSerializer, RoomBookingSerializer)
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from django.db.models.signals import post_save, pre_save 
 from django.dispatch import receiver
+from rest_framework.decorators import api_view
+from django.shortcuts import get_object_or_404
+from datetime import date
+from django.utils import timezone
+from utility.methods import get_available_rooms
 
 # Create your views here.
 class AdminHotelAPI(APIView):
@@ -258,4 +263,61 @@ class HotelRoomAPI(APIView):
             return Response({"error": "HotelRoom is empty"}, status=400)
         hotelRoom.delete()
         return Response({"message": "HotelRoom deleted successfully"}, status=200)
-        
+    
+
+class RoomBookingAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request):
+        serializer = RoomBookingSerializer(data=request.data)
+        print(serializer)
+        if serializer.is_valid():
+            serializer.save(user=request.user)
+            return Response({"data": serializer.data}, status=200)
+
+        return Response({"errors": serializer.errors}, status=400)
+    
+
+@api_view(['GET'])
+def room_availability(request, hotel_id):
+    hotel = get_object_or_404(Hotel, pk=hotel_id)
+    print("Hotel: ", hotel)
+
+    try: 
+        check_in = date.fromisoformat(
+            request.query_params.get('check_in', '')
+        )
+
+        check_out = date.fromisoformat(
+            request.query_params.get('check_out', '')
+        )
+    except ValueError:
+        return Response({
+            "error": "Provide valid check-in and check-out dates. "
+        })
+    
+    print(check_in, check_out, timezone.localdate())
+    
+    if check_in < timezone.localdate() or check_out <= check_in:
+        return Response({
+            "error": "Invalid Booking date"
+        }, status=400)
+    
+    rooms = HotelRoom.objects.filter(hotel=hotel)
+
+    print("Rooms: ", rooms)
+
+    data = []
+
+    for room in rooms:
+        data.append({
+            "id": room.pk,
+            "room_type": room.room_type,
+            "total_rooms": room.total_rooms,
+            "available_rooms": get_available_rooms(
+                room, check_in, check_out
+            ),
+            "price": str(room.price)
+        })
+
+    return Response(data)

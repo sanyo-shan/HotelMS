@@ -1,6 +1,9 @@
-from .models import Hotel, Amenity, Booking, HotelRating, HotelRoom
+from .models import Hotel, Amenity, Booking, HotelRating, HotelRoom, RoomBooking
 from django.contrib.auth.models import User
 from rest_framework import serializers
+from django.utils import timezone
+from django.db import transaction
+from utility.methods import get_available_rooms
 
 class AmenitySerializer(serializers.ModelSerializer):
     class Meta:
@@ -101,6 +104,8 @@ class HotelRoomSerializer(serializers.ModelSerializer):
     def validate(self, data):
         hotel = data.get('hotel')
         room_type = data.get('room_type')
+        available_rooms = data.get('available_rooms')
+        total_rooms = data.get('total_rooms')
 
         # used for 'PATCH' -> http:localhost/hotelRoom/1/
         #   when { "total_rooms": 10 } is sent, no hotel and room_type is available. it gets from instance. 
@@ -124,3 +129,62 @@ class HotelRoomSerializer(serializers.ModelSerializer):
         return data
         # Alternate Method: 
         # UniqueTogetherValidator 
+
+
+# Most difficult logic ever written by me. (AI)
+class RoomBookingSerializer(serializers.ModelSerializer):
+
+    class Meta: 
+        model = RoomBooking
+        fields = '__all__'
+        read_only_fields = [
+            'user', 'price', 'status'
+        ]
+    
+    def validate(self, attrs):
+
+        check_in = attrs['check_in_date']
+        check_out = attrs['check_out_date']
+        room_count = attrs['room_count']
+
+        if check_in < timezone.localdate():
+            raise serializers.ValidationError(
+                "Check-in cannot be in the past."
+            )
+        
+        if check_out <= check_in:
+            raise serializers.ValidationError(
+                "Check-out must be after check-in"
+            )
+        
+        if room_count <= 0:
+            raise serializers.ValidationError(
+                "Room Count must be greater than zero"
+            )
+        
+        return attrs
+    
+    @transaction.atomic
+    def create(self, validated_data):
+
+        hotel_room = HotelRoom.objects.select_for_update().get(
+            pk=validated_data['hotelRoom'].pk
+        )
+        check_in = validated_data['check_in_date']
+        check_out = validated_data['check_out_date']
+        room_count = validated_data['room_count']
+
+        available_rooms = get_available_rooms(
+            hotel_room, check_in, check_out
+        )
+
+        if room_count > available_rooms:
+            raise serializers.ValidationError(
+                f"Only {available_rooms} rooms are available. "
+            )
+        
+        nights = (check_out - check_in).days
+
+        validated_data['price'] = nights * room_count * hotel_room.price
+
+        return RoomBooking.objects.create(**validated_data)
