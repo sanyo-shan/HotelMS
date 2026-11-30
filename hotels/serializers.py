@@ -1,4 +1,4 @@
-from .models import Hotel, Amenity, Booking, HotelRating
+from .models import Hotel, Amenity, Booking, HotelRating, HotelRoom
 from django.contrib.auth.models import User
 from rest_framework import serializers
 
@@ -90,4 +90,37 @@ class HotelRatingSerializer(serializers.ModelSerializer):
         print("User: ", data['user'])
         return data
     
+class HotelRoomSerializer(serializers.ModelSerializer):
 
+    class Meta:
+        model = HotelRoom
+        fields = "__all__"
+        validators = []
+
+    # Confusing validate method.
+    def validate(self, data):
+        hotel = data.get('hotel')
+        room_type = data.get('room_type')
+
+        # used for 'PATCH' -> http:localhost/hotelRoom/1/
+        #   when { "total_rooms": 10 } is sent, no hotel and room_type is available. it gets from instance. 
+        if self.instance:
+            hotel = data.get('hotel', self.instance.hotel)
+            room_type = data.get('room_type', self.instance.room_type)
+
+        query_set = HotelRoom.objects.filter(
+            hotel=hotel, room_type = room_type
+        )
+
+        # excludes the respective data from the query_set otherwise ValidationError occurs.
+        if self.instance:
+            query_set = query_set.exclude(pk=self.instance.pk)
+
+        if query_set.exists():
+            raise serializers.ValidationError(
+                "This room type already exists for this hotel."
+            )
+        
+        return data
+        # Alternate Method: 
+        # UniqueTogetherValidator 

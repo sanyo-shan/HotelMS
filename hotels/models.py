@@ -65,7 +65,7 @@ class HotelRoom(BaseModel):
     class Meta:
         constraints = [
             models.UniqueConstraint(
-                fields=['hotels', 'room_type'],
+                fields=['hotel', 'room_type'],
                 name='unique_hotel_room_type'
             )
         ]

@@ -1,9 +1,9 @@
 from django.shortcuts import render
 from rest_framework.views import APIView
 from rest_framework.response import Response
-from .models import Hotel, Amenity, Booking, HotelRating
+from .models import Hotel, Amenity, Booking, HotelRating, HotelRoom
 from hotels.serializers import (HotelSerializer, AmenitySerializer, BookingSerializer,
-            HotelRatingSerializer)
+            HotelRatingSerializer, HotelRoomSerializer)
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from django.db.models.signals import post_save, pre_save 
 from django.dispatch import receiver
@@ -138,6 +138,7 @@ class hotelAPI(APIView):
         serializer = HotelSerializer(query_set, many=True)
         return Response({"message": "Hotels fetched","count": query_set.count(), 
                          "data": serializer.data}, status=200)
+
     
 class bookingAPI(APIView):
     permission_classes = [IsAuthenticated]
@@ -202,3 +203,59 @@ def post_save_hotel_booking(sender, instance, created, **kwargs):
         instance.save()
         
         print("Cleaned Hotel Rating Updated")
+
+
+class HotelRoomAPI(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        query_set = HotelRoom.objects.all()
+        hotel = request.GET.get('hotel')
+
+        if hotel:
+            query_set = query_set.filter(hotel=hotel)
+
+        serializer = HotelRoomSerializer(query_set, many=True)
+        return Response({"data": serializer.data}, status=200)
+    
+    def post(self, request):
+        data = request.data
+        serializer = HotelRoomSerializer(data = data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"data": serializer.data}, status=200)
+
+        return Response({"error": serializer.errors}, status=400)
+    
+    def patch(self, request):
+        data = request.data
+        hotelRoom = HotelRoom.objects.filter(id=data['id'])
+        if hotelRoom is None:
+            return Response({"error": "HotelRoom is empty"}, status=400)
+        serializer = HotelRoomSerializer(data = data, partial=True)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"data": serializer.data}, status=200)
+
+        return Response({"error": serializer.errors}, status=400)
+    
+    def put(self, request):
+        data = request.data
+        hotelRoom = HotelRoom.objects.filter(id=data['id'])
+        if hotelRoom is None:
+            return Response({"error": "HotelRoom is empty"}, status=400)
+        serializer = HotelRoomSerializer(data = data)
+        if serializer.is_valid():
+            serializer.save()
+            return Response({"data": serializer.data}, status=200)
+
+        return Response({"error": serializer.errors}, status=400)
+    
+    def delete(self, request):
+        data = request.data
+        hotelRoom = HotelRoom.objects.filter(id=data['id'])
+        if hotelRoom is None:
+            return Response({"error": "HotelRoom is empty"}, status=400)
+        hotelRoom.delete()
+        return Response({"message": "HotelRoom deleted successfully"}, status=200)
+        
