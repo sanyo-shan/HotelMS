@@ -321,3 +321,36 @@ def room_availability(request, hotel_id):
         })
 
     return Response(data)
+
+
+# ********** Mixins *************
+from rest_framework import mixins, generics
+
+class AmenityMixin(mixins.ListModelMixin, generics.GenericAPIView):
+    queryset = Amenity.objects.all()
+    serializer_class = AmenitySerializer
+
+    # args and kwargs? Passing extra parameter
+    def get(self, request, *args, **kwargs):
+        return self.list(request, *args, **kwargs)
+    
+    # To apply a filter to get: 
+    # override the get_query() method and modify it. 
+
+# ***** Concreate API View *********
+class AmenityAPI_Concrete(generics.ListAPIView, generics.CreateAPIView):
+    queryset = Amenity.objects.all()
+    serializer_class = AmenitySerializer
+
+    # This handles both the mixin + generics together. 
+
+# ***** ViewSet **********
+from rest_framework import viewsets
+
+class AmenityAPI_Viewsets(viewsets.ModelViewSet):
+    queryset = Amenity.objects.all()
+    serializer_class = AmenitySerializer
+
+    # Handles all the CRUD Operations. 
+    # as_view() can't be used in URLS. Must use Routers. 
+    
