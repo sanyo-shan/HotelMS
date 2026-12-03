@@ -89,3 +89,12 @@ class RoomBooking(models.Model):
 
     def __str__(self):
         return f"{self.user} - {self.hotelRoom}"
+    
+
+class UserRole(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='user_role')
+    role_name = models.CharField(max_length=20, choices=(('MANAGER', 'Manager'), ('EMPLOYEE', 'Employee'), ('ADMIN', 'Admin'), ('HELPER', 'Helper')), default='EMPLOYEE')
+
+    def __str__(self):
+        return f"{self.user} - {self.role_name}"
+    

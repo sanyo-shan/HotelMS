@@ -1,12 +1,13 @@
 from django.urls import path
 from .views import (AdminHotelAPI, AdminAmenityAPI, bookingAPI, hotelAPI, HotelRatingAPI,
                     HotelRoomAPI, room_availability, RoomBookingAPI, AmenityMixin,
-                    AmenityAPI_Concrete, AmenityAPI_Viewsets)
+                    AmenityAPI_Concrete, AmenityAPI_Viewsets, Amenity_CustomPermission)
 
 from rest_framework import routers
 
 router = routers.SimpleRouter()
 router.register(r'amenity', AmenityAPI_Viewsets)
+router.register(r'amenity-custom', Amenity_CustomPermission, basename='amenity-custom')
 
 urlpatterns = [
     path('admin/hotels/', AdminHotelAPI.as_view(), name='admin_hotel_api'),

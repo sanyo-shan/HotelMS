@@ -7,7 +7,7 @@ from hotels.serializers import (HotelSerializer, AmenitySerializer, BookingSeria
 from rest_framework.permissions import IsAuthenticated, IsAdminUser
 from django.db.models.signals import post_save, pre_save 
 from django.dispatch import receiver
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, action
 from django.shortcuts import get_object_or_404
 from datetime import date
 from django.utils import timezone
@@ -353,4 +353,31 @@ class AmenityAPI_Viewsets(viewsets.ModelViewSet):
 
     # Handles all the CRUD Operations. 
     # as_view() can't be used in URLS. Must use Routers. 
+ 
+    # Cancel
+    @action(detail=False, methods=['post'])
+    def cancel_amenity(self, request, pk):
+        data = request.data
+        amenity = Amenity.objects.filter(id = data.get('id'))
+        # amenity.is_cancel = True   , assume is_cancel is available. 
+        amenity.save()
+        return Response({"message": "Amenity deleted successfully."}, status=200)
+
+from utility.permissions import IsManager
+
+# Custom Permission
+class Amenity_CustomPermission(viewsets.ModelViewSet):
+    permission_classes = [IsAuthenticated, IsManager]
+
+    queryset = Amenity.objects.all()
+    serializer_class = AmenitySerializer
+
+    def list(self, request, *args, **kwargs):
+        query_set = self.get_queryset()
+        serializer = self.get_serializer(query_set, many=True)
+        return Response({"count": query_set.count(), "message": "Amenities fetched successfully", 
+                         "data": serializer.data})
+
+    def create(self, request, *args, **kwargs):
+        return super().create(request, *args, **kwargs)
     
