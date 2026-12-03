@@ -67,13 +67,9 @@ def admin_register(request):
 @api_view(['POST'])
 @permission_classes([AllowAny])
 def member_login(request):
-    print(repr(LoginSerializer()))
     serializer = LoginSerializer(data = request.data)
-    print("Before is valid")
     if serializer.is_valid():
-        print("Success")
         user = serializer.validated_data['user']
-        print(user)
         return Response({
             **_tokens_for(user)}, status=status.HTTP_200_OK
         )

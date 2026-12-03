@@ -79,6 +79,7 @@ class HotelRatingSerializer(serializers.ModelSerializer):
     class Meta:
         model = HotelRating
         fields = ['rating', 'review', 'user', 'hotel']
+        read_only_fields = ['user']
 
     def to_representation(self, instance):
         data = super().to_representation(instance)
@@ -188,3 +189,5 @@ class RoomBookingSerializer(serializers.ModelSerializer):
         validated_data['price'] = nights * room_count * hotel_room.price
 
         return RoomBooking.objects.create(**validated_data)
+    
+    

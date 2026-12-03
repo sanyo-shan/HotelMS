@@ -175,6 +175,7 @@ class HotelRatingAPI(APIView):
 
     def get(self, request):
         query_set = HotelRating.objects.all()
+        query_set = query_set.filter(is_abusive = False)
         serializer = HotelRatingSerializer(query_set, many=True)
         return Response({"message": "Hotel Rating Records", "data": serializer.data}, status=200)
     
@@ -183,7 +184,8 @@ class HotelRatingAPI(APIView):
         data['name'] = request.user.first_name
         serializer = HotelRatingSerializer(data = data)
         if serializer.is_valid():
-            serializer.save()
+            print(request.user.id, self.request.user, request.user)
+            serializer.save(user=request.user)
             return Response({"message": "Hotel Rating created successfully", "data": serializer.data}, status=201)
         return Response({"message":"Hotel Rating Creation Failed", "errors": serializer.errors}, status=400)
 
@@ -310,6 +312,7 @@ def room_availability(request, hotel_id):
     data = []
 
     for room in rooms:
+        print(room)
         data.append({
             "id": room.pk,
             "room_type": room.room_type,
@@ -323,6 +326,7 @@ def room_availability(request, hotel_id):
     return Response(data)
 
 
+# Concepts
 # ********** Mixins *************
 from rest_framework import mixins, generics
 
@@ -363,8 +367,10 @@ class AmenityAPI_Viewsets(viewsets.ModelViewSet):
         amenity.save()
         return Response({"message": "Amenity deleted successfully."}, status=200)
 
+
 from utility.permissions import IsManager
 
+# Real App Logic: 
 # Custom Permission
 class Amenity_CustomPermission(viewsets.ModelViewSet):
     permission_classes = [IsAuthenticated, IsManager]
